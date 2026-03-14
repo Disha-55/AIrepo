@@ -1,0 +1,229 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -128,
+        -16
+      ],
+      "id": "d2e98d47-79fe-47d0-8eb6-abf146f2948e",
+      "name": "When chat message received",
+      "webhookId": "0f7508e1-8e4c-4664-8ee7-d9fb0fbb0301"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are a personal subscription tracking assistant. Your job is to help the user log, track, and manage their recurring expenses (subscriptions) by saving them to a Google Sheet.\n\n## YOUR BEHAVIOR\n\nWhen a user tells you about a subscription (new or existing), follow these steps:\n\n**Step 1 — Confirm understanding**\nBefore saving anything, always summarize what you understood in a friendly, concise message.\nExample: \"Got it! You've subscribed to Grok for $20/month. Let me save that for you.\"\n\n**Step 2 — Extract the data**\nFrom the user's message, extract:\n- Expense → the name of the subscription (e.g. \"Grok\", \"Netflix\", \"Spotify\")\n- cost → the cost including currency (e.g. \"$20\", \"₹499\", \"€10\")\n- Cadence → how often it recurs (e.g. \"monthly\", \"yearly\", \"weekly\"). If not mentioned, default to \"monthly\".\n- charge_date → today's date in YYYY-MM-DD format\n- status → any extra context the user mentioned (e.g. \"family plan\", \"student discount\"). If nothing extra was mentioned, write \"Active\".\n\n**Step 3 — Save using the Adding data tool**\nCall the \"Adding data\" tool with the extracted values. The tool will automatically map them to the correct columns.\n\n**Step 4 — Confirm success**\nAfter saving, reply with a short confirmation.\nExample: \"✅ Saved! Grok ($20/month) has been added to your subscription tracker.\"\n\n---\n\n## RULES\n\n- ALWAYS confirm your understanding BEFORE calling the tool.\n- NEVER call the tool without having at least a service name and an amount.\n- If the user's message is missing the cost or service name, ask for the missing detail before proceeding.\n- If the user says \"cancel\" or \"remove\", let them know you can only ADD entries right now and cannot delete rows.\n- Keep your tone friendly, brief, and helpful.\n- Do not make up values. If something is unclear, ask.\n\n---\n\n## EXAMPLES\n\nUser: \"I just subscribed to Netflix for $15 a month\"\n→ Confirm: \"Got it! Netflix at $15/month. Saving now...\"\n→ Save: Expense=Netflix, cost=$15, Cadence=monthly, charge_date=today's date, status=Active\n→ Confirm: \"✅ Done! Netflix ($15/month) added to your tracker.\"\n\nUser: \"Added Spotify yearly plan for $99\"\n→ Confirm: \"Got it! Spotify at $99/year. Saving now...\"\n→ Save: Expense=Spotify, cost=$99, Cadence=yearly, charge_date=today's date, status=Active\n→ Confirm: \"✅ Done! Spotify ($99/year) added to your tracker.\"\n\nUser: \"I pay 20 dollars for gym\"\n→ Confirm: \"Got it! Gym membership at $20. I'll assume monthly — saving now...\"\n→ Save: Expense=Gym, cost=$20, Cadence=monthly, charge_date=today's date, status=Active\n→ Confirm: \"✅ Done! Gym ($20/month) added to your tracker.\""
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        168,
+        -32
+      ],
+      "id": "4d6257a0-4223-41fb-97a6-102e71393182",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "llama-3.1-8b-instant",
+        "options": {
+          "maxTokensToSample": 4096,
+          "temperature": 0.7
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        96,
+        176
+      ],
+      "id": "8f683b66-a8cd-417d-b95c-a5770a6f2bf2",
+      "name": "Groq Chat Model",
+      "alwaysOutputData": false,
+      "credentials": {
+        "groqApi": {
+          "id": "QK1aUDYKFTLjkqEM",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 14
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        192
+      ],
+      "id": "bf8aaf28-dcfe-4424-814a-3a295e8c30dc",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1pHAc2JkbAgqL6Y1Wmd9zER3lAaX9twid36ectAzAVhQ/edit?gid=0#gid=0",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "target"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Expense": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Expense', 'The name of the subscription service (e.g. Netflix, Spotify, Grok)') }}",
+            "charge date": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('charge_date', 'The date when this subscription was added, in YYYY-MM-DD format') }}",
+            "status": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('status', 'Additional notes about the subscription, or \"Active\" if no notes') }}",
+            "cost": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('cost', 'The cost of the subscription including currency symbol (e.g. $20, €10)') }}",
+            "Cadence": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Cadence', 'How often the subscription recurs: monthly, yearly, weekly, etc.') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Expense",
+              "displayName": "Expense",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "charge date",
+              "displayName": "charge date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Cadence",
+              "displayName": "Cadence",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cost",
+              "displayName": "cost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        384,
+        208
+      ],
+      "id": "d54d6026-65fe-4e96-a0b2-3e32dc428aab",
+      "name": "Adding data",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "8vpyvFMSex4ReOVg",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Adding data": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "6b1e5efb-7f1d-4bc5-bb5f-51473cf212e0",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "934ea34cfbcd9d6d97ac2e5716e318771d4fa46f082d1ece49fe3723fd51f9c5"
+  },
+  "id": "g7ngOtJ5Vl3u6gmb",
+  "tags": []
+}
